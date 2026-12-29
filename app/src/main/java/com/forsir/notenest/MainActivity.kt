@@ -325,11 +325,11 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this).setTitle(note.title).setItems(actions) { _, which ->
             when (actions[which]) {
                 "Restore" -> lifecycleScope.launch { dao.restore(note.id, note.userId); features.log(note.userId,note.id,"Restored note") }
-                "Delete permanently" -> lifecycleScope.launch { dao.permanentlyDelete(note.id, note.userId) }
+                "Delete permanently" -> { ReminderScheduler.cancel(this, note.id); lifecycleScope.launch { dao.permanentlyDelete(note.id, note.userId) } }
                 "Add to favorites", "Remove favorite" -> updateNote(note.copy(favorite=!note.favorite), "Changed favorite")
                 "Pin to top", "Unpin" -> updateNote(note.copy(pinned=!note.pinned), "Changed pin")
                 "Archive", "Unarchive" -> lifecycleScope.launch { dao.setArchived(note.id,note.userId,!note.archived); features.log(note.userId,note.id,"Changed archive state") }
-                "Move to recently deleted" -> lifecycleScope.launch { dao.moveToTrash(note.id,note.userId); features.log(note.userId,note.id,"Moved to trash") }
+                "Move to recently deleted" -> { ReminderScheduler.cancel(this, note.id); lifecycleScope.launch { dao.moveToTrash(note.id,note.userId); features.log(note.userId,note.id,"Moved to trash") } }
                 "Duplicate note" -> lifecycleScope.launch { features.duplicate(note); toast("Note duplicated.") }
                 "Share note" -> shareNote(note)
                 "Export TXT" -> exportNote(note)
