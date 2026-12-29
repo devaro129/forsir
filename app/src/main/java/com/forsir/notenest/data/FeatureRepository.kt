@@ -5,6 +5,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 class FeatureRepository(private val context: Context, private val dao: NoteDao, private val featureDao: FeatureDao) {
     suspend fun seedTemplates() {
@@ -51,7 +52,11 @@ class FeatureRepository(private val context: Context, private val dao: NoteDao, 
 
     suspend fun duplicate(note: NoteEntity): Long {
         val now=System.currentTimeMillis()
-        val id=dao.insertNote(note.copy(id=0,title=note.title+" (copy)",favorite=false,pinned=false,createdAt=now,updatedAt=now))
+        val id=dao.insertNote(note.copy(id=0,title=note.title+" (copy)",favorite=false,pinned=false,
+            reminderAt=null,createdAt=now,updatedAt=now))
+        featureDao.checklist(note.id).first().forEach { item ->
+            featureDao.addChecklistItem(item.copy(id=0,noteId=id))
+        }
         log(note.userId,id,"Duplicated note",note.title)
         return id
     }
