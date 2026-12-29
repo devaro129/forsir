@@ -1,6 +1,8 @@
 package com.forsir.notenest.data
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(entities=[UserEntity::class,NoteEntity::class,NoteVersionEntity::class,ChecklistItemEntity::class,ActivityLogEntity::class,WritingGoalEntity::class,NoteTemplateEntity::class],version=2,exportSchema=false)
 abstract class NoteDatabase:RoomDatabase(){
  abstract fun noteDao():NoteDao
