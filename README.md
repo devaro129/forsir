@@ -1,19 +1,26 @@
 # NoteNest — Smart Personal Notes Manager
 
-Android application project for the NoteNest university assignment.
-
-## Stack
-- Kotlin, Android XML layouts, Material Components
-- Room (SQLite), MVVM, Kotlin Coroutines
-- Minimum Android 8.0 (API 26)
+Kotlin Android notes application using XML/Material 3, Room/SQLite, local authentication and an offline-first data model.
 
 ## Build
-1. Open this repository in Android Studio (Hedgehog or newer).
-2. Allow Gradle sync and install Android SDK 35.
-3. Run the `app` configuration on an API 26+ emulator/device.
-4. Or run `gradle :app:assembleDebug` with JDK 17 and Gradle 8.9.
+- JDK 17
+- Android SDK 35
+- Gradle 8.9
+- Open in Android Studio or run `gradle :app:assembleDebug`.
 
-GitHub Actions builds a debug APK on pushes and uploads it as the `notenest-debug-apk` workflow artifact. The APK is not committed to source control.
+GitHub Actions builds a debug APK and runs unit tests. The APK is uploaded as the `notenest-debug-apk` workflow artifact after a successful run.
 
-## Current implementation status
-This repository is being built in phases. Features are only marked complete after implementation and verification. A successful CI build proves compilation/tests, not every manual device workflow. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+## Feature checklist
+See [FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md) for all 25 additional feature implementations and [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for current verification status.
+
+## Core behavior
+- Local registration/login; passwords are salted and hashed with PBKDF2-HMAC-SHA256.
+- Notes and additional feature data are stored locally in Room.
+- The app does not require an online account service.
+- Note reminders use Android AlarmManager and notifications; notification permission and battery settings can affect delivery.
+
+## University material
+- [Report draft](docs/UNIVERSITY_REPORT.md)
+- [QA checklist and screenshot checklist](docs/TEST_CHECKLIST.md)
+
+The report contains placeholders for student identity. Replace them before submission. Do not claim manual tests or screenshots are complete until performed on a real device/emulator.
