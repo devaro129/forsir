@@ -19,8 +19,8 @@
 - [x] Feature matrix, university report draft and expanded QA/screenshot checklist
 
 ## Remaining before final submission
-- [ ] Confirm the latest GitHub Actions build succeeds and retrieve the APK artifact
-- [ ] Confirm all unit tests pass
+- [x] GitHub Actions debug APK build and unit tests passed for source commit `ab7c10a3f41870b4f9c2575aba3532ec6eacf33d`
+- [x] Debug APK artifact uploaded in workflow run [#59](https://github.com/devaro129/forsir/actions/runs/52564719652)
 - [ ] Execute manual QA on an Android emulator/device, especially alarms, reboot, notification permission, PIN, export and auto-save
 - [ ] Capture the 17 required screenshots from the real running app
 - [ ] Complete any separate-screen/navigation requirements from the original assignment that are not yet represented by the integrated dashboard/dialog flows
