@@ -295,24 +295,32 @@ class MainActivity : AppCompatActivity() {
                 .setNegativeButton("Close", null).show()
             return
         }
-        if (note.lockPinHash != null) {
-            val pin = EditText(this).apply { hint = "Enter note PIN"; inputType = 2 }
-            AlertDialog.Builder(this).setTitle("Locked note").setView(pin)
-                .setPositiveButton("Unlock") { _, _ ->
-                    if (PinHasher.verify(pin.text.toString().toCharArray(), note.lockPinHash)) showEditor(note)
-                    else toast("Incorrect PIN.")
-                }.setNegativeButton("Cancel", null).show()
-        } else showEditor(note)
+        requireUnlocked(note) { showEditor(note) }
+    }
+
+    private fun requireUnlocked(note: NoteEntity, action: () -> Unit) {
+        val storedHash = note.lockPinHash
+        if (storedHash == null) { action(); return }
+        val pin = EditText(this).apply { hint = "Enter note PIN"; inputType = 18 }
+        AlertDialog.Builder(this).setTitle("Locked note").setView(pin)
+            .setPositiveButton("Unlock") { _, _ ->
+                if (PinHasher.verify(pin.text.toString().toCharArray(), storedHash)) action()
+                else toast("Incorrect PIN.")
+            }.setNegativeButton("Cancel", null).show()
     }
 
     private fun showNoteActions(note: NoteEntity) {
+        requireUnlocked(note) { showNoteActionsMenu(note) }
+    }
+
+    private fun showNoteActionsMenu(note: NoteEntity) {
         val actions = if (note.deleted) arrayOf("Restore", "Delete permanently", "Cancel") else arrayOf(
             if (note.favorite) "Remove favorite" else "Add to favorites",
             if (note.pinned) "Unpin" else "Pin to top",
             if (note.archived) "Unarchive" else "Archive",
             "Move to recently deleted", "Duplicate note", "Share note", "Export TXT",
             if (note.lockPinHash == null) "Set PIN lock" else "Remove PIN lock",
-            "Set reminder", "Checklist", "Note history", "Focus mode", "Cancel"
+            "Set reminder", "Cancel reminder", "Checklist", "Note history", "Focus mode", "Cancel"
         )
         AlertDialog.Builder(this).setTitle(note.title).setItems(actions) { _, which ->
             when (actions[which]) {
@@ -328,9 +336,10 @@ class MainActivity : AppCompatActivity() {
                 "Set PIN lock" -> setNotePin(note)
                 "Remove PIN lock" -> removeNotePin(note)
                 "Set reminder" -> setReminder(note)
+                "Cancel reminder" -> { ReminderScheduler.cancel(this, note.id); lifecycleScope.launch { dao.updateNote(note.copy(reminderAt=null)); features.log(note.userId,note.id,"Cancelled reminder") } }
                 "Checklist" -> showChecklist(note)
                 "Note history" -> showHistory(note)
-                "Focus mode" -> showFocusMode(note)
+                "Focus mode" -> displayFocusMode(note)
             }
         }.show()
     }
@@ -344,8 +353,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setNotePin(note: NoteEntity) {
-        val first=EditText(this).apply { hint="Choose 4 or 6 digit PIN"; inputType=2 }
-        val second=EditText(this).apply { hint="Confirm PIN"; inputType=2 }
+        val first=EditText(this).apply { hint="Choose 4 or 6 digit PIN"; inputType=18 }
+        val second=EditText(this).apply { hint="Confirm PIN"; inputType=18 }
         AlertDialog.Builder(this).setTitle("Protect note").setView(verticalBox(first,second))
             .setPositiveButton("Lock") { _, _ ->
                 if(first.text.toString()!=second.text.toString()) toast("PINs do not match.")
@@ -356,7 +365,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun removeNotePin(note: NoteEntity) {
-        val pin=EditText(this).apply { hint="Enter current PIN"; inputType=2 }
+        val pin=EditText(this).apply { hint="Enter current PIN"; inputType=18 }
         AlertDialog.Builder(this).setTitle("Unlock note").setView(pin)
             .setPositiveButton("Remove lock") { _, _ ->
                 if(PinHasher.verify(pin.text.toString().toCharArray(),note.lockPinHash.orEmpty()))
@@ -522,12 +531,16 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val selected=note ?: dao.latestNote(user?.id ?: return@launch)
             if(selected==null) { toast("Create a note to use Focus Mode.");return@launch }
-            val size=getSharedPreferences("notenest_settings",MODE_PRIVATE).getFloat("font_size",18f)
-            val title=TextView(this@MainActivity).apply { text=selected.title;textSize=(size+4);setPadding(0,0,0,16) }
-            val content=TextView(this@MainActivity).apply { text=selected.content;textSize=size;setTextIsSelectable(true) }
-            AlertDialog.Builder(this@MainActivity).setTitle("Focus Mode").setView(ScrollView(this@MainActivity).apply { addView(verticalBox(title,content)) })
-                .setPositiveButton("Done",null).show()
+            requireUnlocked(selected) { displayFocusMode(selected) }
         }
+    }
+
+    private fun displayFocusMode(selected: NoteEntity) {
+        val size=getSharedPreferences("notenest_settings",MODE_PRIVATE).getFloat("font_size",18f)
+        val title=TextView(this).apply { text=selected.title;textSize=(size+4);setPadding(0,0,0,16) }
+        val content=TextView(this).apply { text=selected.content;textSize=size;setTextIsSelectable(true) }
+        AlertDialog.Builder(this).setTitle("Focus Mode").setView(ScrollView(this).apply { addView(verticalBox(title,content)) })
+            .setPositiveButton("Done",null).show()
     }
 
     private fun showFontSettings() {
