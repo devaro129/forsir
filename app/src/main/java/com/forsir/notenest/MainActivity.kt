@@ -68,7 +68,7 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.topAppBar)
-        adapter = NoteAdapter(::openNote, ::showNoteActions)
+        adapter = NoteAdapter(::openNote, ::showNoteActions, getSharedPreferences("notenest_settings", MODE_PRIVATE).getFloat("font_size", 16f))
         binding.notesList.layoutManager = LinearLayoutManager(this)
         binding.notesList.adapter = adapter
         binding.addNoteButton.setOnClickListener { showEditor(null) }
@@ -141,7 +141,7 @@ class MainActivity : AppCompatActivity() {
                 lifecycleScope.launch {
                     repository.login(email.text.toString(), password.text.toString().toCharArray())
                         .onSuccess { user = it; saveSession(it); onSignedIn() }
-                        .onFailure { toast(it.message ?: "Could not sign in.") }
+                        .onFailure { toast(it.message ?: "Could not sign in."); showAuth() }
                 }
             }.setNeutralButton("Create account") { _, _ -> showRegistration() }
             .setCancelable(false).show()
@@ -159,7 +159,7 @@ class MainActivity : AppCompatActivity() {
                 } else lifecycleScope.launch {
                     repository.register(name.text.toString(), email.text.toString(), password.text.toString().toCharArray())
                         .onSuccess { user = it; saveSession(it); onSignedIn() }
-                        .onFailure { toast(it.message ?: "Could not create account.") }
+                        .onFailure { toast(it.message ?: "Could not create account."); showRegistration() }
                 }
             }.setNegativeButton("Back") { _, _ -> showAuth() }.show()
     }
@@ -479,12 +479,17 @@ class MainActivity : AppCompatActivity() {
             val account=user ?: return@launch
             val current=features.writingGoal(account.id)
             input.setText(current?.targetWords?.toString().orEmpty())
+            val todayStart=Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY,0);set(Calendar.MINUTE,0);set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0) }.timeInMillis
+            val todaysNotes=dao.observeNotes(account.id,"",false,false,false).first().filter { it.updatedAt>=todayStart }
+            val written=todaysNotes.sumOf { FeatureRepository.wordCount(it.content) }
+            val target=current?.targetWords ?: 0
+            val progress=if(target==0) "No goal set yet." else "Today's progress: $written / $target words (${(written*100/target).coerceAtMost(100)}%)."
             AlertDialog.Builder(this@MainActivity).setTitle("Daily writing goal")
-                .setMessage("Set how many words you want to write each day.")
+                .setMessage("$progress\\nSet how many words you want to write each day.")
                 .setView(input).setPositiveButton("Save goal") { _, _ ->
-                    val target=input.text.toString().toIntOrNull()
-                    if(target==null || target<=0) toast("Enter a positive word target.")
-                    else lifecycleScope.launch { features.setWritingGoal(account.id,target);toast("Daily goal saved: $target words.") }
+                    val value=input.text.toString().toIntOrNull()
+                    if(value==null || value<=0) toast("Enter a positive word target.")
+                    else lifecycleScope.launch { features.setWritingGoal(account.id,value);toast("Daily goal saved: $value words.") }
                 }.setNegativeButton("Cancel",null).show()
         }
     }
@@ -518,7 +523,7 @@ class MainActivity : AppCompatActivity() {
         val selected=sizes.indexOf(current).coerceAtLeast(1)
         AlertDialog.Builder(this).setTitle("Font customization").setSingleChoiceItems(choices,selected) { dialog,index ->
             getSharedPreferences("notenest_settings",MODE_PRIVATE).edit().putFloat("font_size",sizes[index]).apply()
-            dialog.dismiss();toast("Font size updated.")
+            adapter.setFontSize(sizes[index]); dialog.dismiss();toast("Font size updated.")
         }.setNegativeButton("Cancel",null).show()
     }
 
