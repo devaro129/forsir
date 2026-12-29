@@ -7,6 +7,11 @@ import kotlinx.coroutines.flow.Flow
  @Insert suspend fun insertNote(note:NoteEntity):Long
  @Update suspend fun updateNote(note:NoteEntity)
  @Query("SELECT * FROM notes WHERE id=:id AND userId=:userId LIMIT 1") suspend fun getNote(id:Long,userId:Long):NoteEntity?
+ @Query("SELECT userId FROM notes WHERE id=:id LIMIT 1") suspend fun ownerOfNote(id:Long):Long?
+ @Query("SELECT COUNT(*) FROM notes WHERE userId=:userId AND deleted=0 AND archived=0") suspend fun activeCount(userId:Long):Int
+ @Query("SELECT COALESCE(SUM(LENGTH(content)-LENGTH(REPLACE(content,' ',''))+1),0) FROM notes WHERE userId=:userId AND deleted=0") suspend fun totalWordEstimate(userId:Long):Int
+ @Query("SELECT DISTINCT category FROM notes WHERE userId=:userId AND deleted=0 ORDER BY category") suspend fun categories(userId:Long):List<String>
+ @Query("SELECT * FROM notes WHERE userId=:userId AND deleted=0 AND archived=0 ORDER BY updatedAt DESC LIMIT 1") suspend fun latestNote(userId:Long):NoteEntity?
  @Query("SELECT * FROM notes WHERE userId=:userId AND deleted=:deleted AND archived=:archived AND (:favoritesOnly=0 OR favorite=1) AND (title LIKE '%'||:query||'%' OR content LIKE '%'||:query||'%' OR tags LIKE '%'||:query||'%' OR category LIKE '%'||:query||'%') ORDER BY pinned DESC,updatedAt DESC")
  fun observeNotes(userId:Long,query:String,deleted:Boolean,archived:Boolean,favoritesOnly:Boolean):Flow<List<NoteEntity>>
  @Query("SELECT COUNT(*) FROM notes WHERE userId=:userId AND deleted=0") fun observeCount(userId:Long):Flow<Int>
