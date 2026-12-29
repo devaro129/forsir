@@ -444,7 +444,7 @@ class MainActivity : AppCompatActivity() {
             AlertDialog.Builder(this@MainActivity).setTitle("Choose a template")
                 .setItems(templates.map { it.title }.toTypedArray()) { _, index ->
                     val template=templates[index]
-                    showEditor(NoteEntity(userId=user?.id ?: return@setItems,title=template.title,content=template.content,category=template.category))
+                    user?.let { account -> showEditor(NoteEntity(userId=account.id,title=template.title,content=template.content,category=template.category)) }
                 }.setNegativeButton("Cancel",null).show()
         }
     }
