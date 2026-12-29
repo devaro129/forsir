@@ -2,6 +2,7 @@ package com.forsir.notenest.ui
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.card.MaterialCardView
 import com.forsir.notenest.data.NoteEntity
 import com.forsir.notenest.databinding.ItemNoteBinding
 import java.text.DateFormat
