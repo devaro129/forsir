@@ -1,0 +1,323 @@
+NOTENEST ANDROID APP — COMPLETE SOURCE CODE EXPORT
+Repository: https://github.com/devaro129/forsir
+Branch: main
+
+
+
+================ FILE: .github/workflows/android.yml ================
+
+name: Android CI
+on:
+  push:
+    branches: [ main, "build/**" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Assemble debug APK
+        run: gradle :app:assembleDebug
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notenest-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+
+
+================ FILE: app/build.gradle.kts ================
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.kapt")
+}
+android {
+    namespace = "com.forsir.notenest"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "com.forsir.notenest"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    buildFeatures { viewBinding = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+kapt { correctErrorTypes = true }
+dependencies {
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.8.7")
+    implementation("androidx.activity:activity-ktx:1.10.0")
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
+    implementation("androidx.room:room-runtime:2.6.1")
+    implementation("androidx.room:room-ktx:2.6.1")
+    kapt("androidx.room:room-compiler:2.6.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+}
+
+
+
+================ FILE: app/src/main/AndroidManifest.xml ================
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <application
+        android:allowBackup="false"
+        android:label="NoteNest"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.NoteNest">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".notifications.ReminderReceiver" android:enabled="true" android:exported="false" />
+        <receiver android:name=".notifications.ReminderBootReceiver" android:enabled="true" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
+        </receiver>
+    </application>
+</manifest>
+
+
+================ FILE: app/src/main/java/com/forsir/notenest/data/AdvancedEntities.kt ================
+
+package com.forsir.notenest.data
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "note_versions", indices = [Index("noteId")],
+    foreignKeys = [ForeignKey(entity = NoteEntity::class, parentColumns = ["id"], childColumns = ["noteId"], onDelete = ForeignKey.CASCADE)])
+data class NoteVersionEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val noteId: Long, val title: String, val content: String, val savedAt: Long = System.currentTimeMillis())
+
+@Entity(tableName = "checklist_items", indices = [Index("noteId")],
+    foreignKeys = [ForeignKey(entity = NoteEntity::class, parentColumns = ["id"], childColumns = ["noteId"], onDelete = ForeignKey.CASCADE)])
+data class ChecklistItemEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val noteId: Long, val text: String, val checked: Boolean = false, val position: Int = 0)
+
+@Entity(tableName = "activity_logs", indices = [Index("userId"), Index("createdAt")])
+data class ActivityLogEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val userId: Long, val noteId: Long? = null, val action: String, val detail: String, val createdAt: Long = System.currentTimeMillis())
+
+@Entity(tableName = "writing_goals", indices = [Index(value = ["userId", "day"], unique = true)])
+data class WritingGoalEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val userId: Long, val day: String, val targetWords: Int, val updatedAt: Long = System.currentTimeMillis())
+
+@Entity(tableName = "note_templates")
+data class NoteTemplateEntity(@PrimaryKey val key: String, val title: String, val category: String, val content: String)
+
+
+
+================ FILE: app/src/main/java/com/forsir/notenest/data/FeatureDao.kt ================
+
+package com.forsir.notenest.data
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface FeatureDao {
+    @Insert suspend fun addVersion(version: NoteVersionEntity): Long
+    @Query("SELECT * FROM note_versions WHERE noteId=:noteId ORDER BY savedAt DESC") fun versions(noteId: Long): Flow<List<NoteVersionEntity>>
+    @Query("SELECT * FROM note_versions WHERE id=:id LIMIT 1") suspend fun version(id: Long): NoteVersionEntity?
+
+    @Insert suspend fun addChecklistItem(item: ChecklistItemEntity): Long
+    @Update suspend fun updateChecklistItem(item: ChecklistItemEntity)
+    @Query("SELECT * FROM checklist_items WHERE noteId=:noteId ORDER BY position,id") fun checklist(noteId: Long): Flow<List<ChecklistItemEntity>>
+    @Query("DELETE FROM checklist_items WHERE id=:id") suspend fun deleteChecklistItem(id: Long)
+
+    @Insert suspend fun log(item: ActivityLogEntity)
+    @Query("SELECT * FROM activity_logs WHERE userId=:userId ORDER BY createdAt DESC LIMIT 200") fun activity(userId: Long): Flow<List<ActivityLogEntity>>
+
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveGoal(goal: WritingGoalEntity)
+    @Query("SELECT * FROM writing_goals WHERE userId=:userId AND day=:day LIMIT 1") suspend fun goal(userId: Long, day: String): WritingGoalEntity?
+
+    @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insertTemplates(items: List<NoteTemplateEntity>)
+    @Query("SELECT * FROM note_templates ORDER BY title") fun templates(): Flow<List<NoteTemplateEntity>>
+}
+
+
+
+================ FILE: app/src/main/java/com/forsir/notenest/data/FeatureRepository.kt ================
+
+package com.forsir.notenest.data
+
+import android.content.Context
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+
+class FeatureRepository(private val context: Context, private val dao: NoteDao, private val featureDao: FeatureDao) {
+    suspend fun seedTemplates() {
+        featureDao.insertTemplates(listOf(
+            NoteTemplateEntity("daily-journal","Daily Journal","Personal","Today's highlights:\n\nWhat went well?\n\nWhat can improve?\n\nOne thing I am grateful for:"),
+            NoteTemplateEntity("meeting","Meeting Notes","Work","Date:\nAttendees:\n\nAgenda:\n\nDecisions:\n\nAction items:"),
+            NoteTemplateEntity("lecture","Lecture Notes","Study","Subject:\nTopic:\nDate:\n\nKey concepts:\n\nExamples:\n\nQuestions to review:"),
+            NoteTemplateEntity("task-plan","Task Plan","Tasks","Goal:\n\nTasks:\n- [ ] First task\n- [ ] Second task\n\nDeadline:")
+        ))
+    }
+    fun templates(): Flow<List<NoteTemplateEntity>> = featureDao.templates()
+    fun checklist(noteId: Long): Flow<List<ChecklistItemEntity>> = featureDao.checklist(noteId)
+    fun versions(noteId: Long): Flow<List<NoteVersionEntity>> = featureDao.versions(noteId)
+    fun activity(userId: Long): Flow<List<ActivityLogEntity>> = featureDao.activity(userId)
+
+    suspend fun log(userId: Long, noteId: Long?, action: String, detail: String = "") {
+        featureDao.log(ActivityLogEntity(userId=userId, noteId=noteId, action=action, detail=detail))
+    }
+
+    suspend fun saveVersion(note: NoteEntity) {
+        featureDao.addVersion(NoteVersionEntity(noteId=note.id, title=note.title, content=note.content))
+    }
+
+    suspend fun restoreVersion(version: NoteVersionEntity) {
+        val current = dao.getNote(version.noteId, dao.ownerOfNote(version.noteId) ?: return) ?: return
+        saveVersion(current)
+        dao.updateNote(current.copy(title=version.title, content=version.content, updatedAt=System.currentTimeMillis()))
+        log(current.userId, current.id, "Restored version", "Version from ${Date(version.savedAt)}")
+    }
+
+    suspend fun addChecklist(noteId: Long, text: String) {
+        if (text.isNotBlank()) featureDao.addChecklistItem(ChecklistItemEntity(noteId=noteId, text=text.trim()))
+    }
+    suspend fun toggleChecklist(item: ChecklistItemEntity) = featureDao.updateChecklistItem(item.copy(checked=!item.checked))
+
+    suspend fun setWritingGoal(userId: Long, target: Int) {
+        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        featureDao.saveGoal(WritingGoalEntity(userId=userId, day=day, targetWords=target.coerceAtLeast(1)))
+    }
+    suspend fun writingGoal(userId: Long): WritingGoalEntity? {
+        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        return featureDao.goal(userId, day)
+    }
+
+    suspend fun duplicate(note: NoteEntity): Long {
+        val now=System.currentTimeMillis()
+        val id=dao.insertNote(note.copy(id=0,title=note.title+" (copy)",favorite=false,pinned=false,
+            reminderAt=null,createdAt=now,updatedAt=now))
+        featureDao.checklist(note.id).first().forEach { item ->
+            featureDao.addChecklistItem(item.copy(id=0,noteId=id))
+        }
+        log(note.userId,id,"Duplicated note",note.title)
+        return id
+    }
+
+    fun exportText(note: NoteEntity): String = buildString {
+        append(note.title).append("\n")
+        append("Category: ").append(note.category).append("\n")
+        append("Mood: ").append(note.mood).append("\n")
+        append("Created: ").append(Date(note.createdAt)).append("\n\n")
+        append(note.content)
+    }
+
+    companion object {
+        fun readingMinutes(text: String): Int {
+            val words=text.trim().split(Regex("\\s+")).count { it.isNotBlank() }
+            return if(words==0) 0 else (words+199)/200
+        }
+        fun wordCount(text: String)=text.trim().split(Regex("\\s+")).count{it.isNotBlank()}
+        fun colorFor(category: String): Int = when(category.trim().lowercase()) {
+            "study","work" -> 0xFFE3ECF8.toInt()
+            "personal","journal" -> 0xFFFFF0C9.toInt()
+            "ideas","creative" -> 0xFFF5E3ED.toInt()
+            "todo","tasks" -> 0xFFE2EFE4.toInt()
+            else -> 0xFFF0E9DF.toInt()
+        }
+    }
+}
+
+
+
+================ FILE: app/src/main/java/com/forsir/notenest/data/NoteDao.kt ================
+
+package com.forsir.notenest.data
+import androidx.room.*
+import kotlinx.coroutines.flow.Flow
+@Dao interface NoteDao {
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertUser(user:UserEntity):Long
+ @Query("SELECT * FROM users WHERE email=:email COLLATE NOCASE LIMIT 1") suspend fun findUser(email:String):UserEntity?
+ @Insert suspend fun insertNote(note:NoteEntity):Long
+ @Update suspend fun updateNote(note:NoteEntity)
+ @Query("SELECT * FROM notes WHERE id=:id AND userId=:userId LIMIT 1") suspend fun getNote(id:Long,userId:Long):NoteEntity?
+ @Query("SELECT userId FROM notes WHERE id=:id LIMIT 1") suspend fun ownerOfNote(id:Long):Long?
+ @Query("SELECT COUNT(*) FROM notes WHERE userId=:userId AND deleted=0 AND archived=0") suspend fun activeCount(userId:Long):Int
+ @Query("SELECT COALESCE(SUM(LENGTH(content)-LENGTH(REPLACE(content,' ',''))+1),0) FROM notes WHERE userId=:userId AND deleted=0") suspend fun totalWordEstimate(userId:Long):Int
+ @Query("SELECT DISTINCT category FROM notes WHERE userId=:userId AND deleted=0 ORDER BY category") suspend fun categories(userId:Long):List<String>
+ @Query("SELECT * FROM notes WHERE userId=:userId AND deleted=0 AND archived=0 ORDER BY updatedAt DESC LIMIT 1") suspend fun latestNote(userId:Long):NoteEntity?
+ @Query("SELECT * FROM notes WHERE reminderAt IS NOT NULL AND reminderAt > :now AND deleted=0") suspend fun upcomingReminders(now:Long=System.currentTimeMillis()):List<NoteEntity>
+ @Query("SELECT * FROM notes WHERE userId=:userId AND deleted=:deleted AND archived=:archived AND (:favoritesOnly=0 OR favorite=1) AND (title LIKE '%'||:query||'%' OR content LIKE '%'||:query||'%' OR tags LIKE '%'||:query||'%' OR category LIKE '%'||:query||'%') ORDER BY pinned DESC,updatedAt DESC")
+ fun observeNotes(userId:Long,query:String,deleted:Boolean,archived:Boolean,favoritesOnly:Boolean):Flow<List<NoteEntity>>
+ @Query("SELECT COUNT(*) FROM notes WHERE userId=:userId AND deleted=0") fun observeCount(userId:Long):Flow<Int>
+ @Query("SELECT * FROM notes WHERE userId=:userId AND deleted=0 ORDER BY RANDOM() LIMIT 1") suspend fun dailyThought(userId:Long):NoteEntity?
+ @Query("DELETE FROM notes WHERE id=:id AND userId=:userId") suspend fun permanentlyDelete(id:Long,userId:Long)
+ @Query("UPDATE notes SET deleted=1,archived=0,reminderAt=NULL,updatedAt=:now WHERE id=:id AND userId=:userId") suspend fun moveToTrash(id:Long,userId:Long,now:Long=System.currentTimeMillis())
+ @Query("UPDATE notes SET deleted=0,updatedAt=:now WHERE id=:id AND userId=:userId") suspend fun restore(id:Long,userId:Long,now:Long=System.currentTimeMillis())
+ @Query("UPDATE notes SET archived=:archived,updatedAt=:now WHERE id=:id AND userId=:userId") suspend fun setArchived(id:Long,userId:Long,archived:Boolean,now:Long=System.currentTimeMillis())
+}
+
+
+================ FILE: app/src/main/java/com/forsir/notenest/data/NoteDatabase.kt ================
+
+package com.forsir.notenest.data
+import android.content.Context
+import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+@Database(entities=[UserEntity::class,NoteEntity::class,NoteVersionEntity::class,ChecklistItemEntity::class,ActivityLogEntity::class,WritingGoalEntity::class,NoteTemplateEntity::class],version=2,exportSchema=false)
+abstract class NoteDatabase:RoomDatabase(){
+ abstract fun noteDao():NoteDao
+ abstract fun featureDao():FeatureDao
+ companion object{
+  @Volatile private var INSTANCE:NoteDatabase?=null
+  val MIGRATION_1_2=object:Migration(1,2){
+   override fun migrate(db:SupportSQLiteDatabase){
+    db.execSQL("CREATE TABLE IF NOT EXISTS note_versions (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, noteId INTEGER NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, savedAt INTEGER NOT NULL, FOREIGN KEY(noteId) REFERENCES notes(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+    db.execSQL("CREATE INDEX IF NOT EXISTS index_note_versions_noteId ON note_versions(noteId)")
+    db.execSQL("CREATE TABLE IF NOT EXISTS checklist_items (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, noteId INTEGER NOT NULL, text TEXT NOT NULL, checked INTEGER NOT NULL, position INTEGER NOT NULL, FOREIGN KEY(noteId) REFERENCES notes(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+    db.execSQL("CREATE INDEX IF NOT EXISTS index_checklist_items_noteId ON checklist_items(noteId)")
+    db.execSQL("CREATE TABLE IF NOT EXISTS activity_logs (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, userId INTEGER NOT NULL, noteId INTEGER, action TEXT NOT NULL, detail TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+    db.execSQL("CREATE INDEX IF NOT EXISTS index_activity_logs_userId ON activity_logs(userId)")
+    db.execSQL("CREATE INDEX IF NOT EXISTS index_activity_logs_createdAt ON activity_logs(createdAt)")
+    db.execSQL("CREATE TABLE IF NOT EXISTS writing_goals (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, userId INTEGER NOT NULL, day TEXT NOT NULL, targetWords INTEGER NOT NULL, updatedAt INTEGER NOT NULL)")
+    db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_writing_goals_userId_day ON writing_goals(userId,day)")
+    db.execSQL("CREATE TABLE IF NOT EXISTS note_templates (key TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL, category TEXT NOT NULL, content TEXT NOT NULL)")
+   }
+  }
+  fun get(context:Context):NoteDatabase=INSTANCE?: synchronized(this){INSTANCE?:Room.databaseBuilder(context.applicationContext,NoteDatabase::class.java,"notenest.db").addMigrations(MIGRATION_1_2).build().also{INSTANCE=it}}
+ }
+}
