@@ -112,6 +112,7 @@ class MainActivity : AppCompatActivity() {
         menu.add(0, 8, 8, "Font Size")
         menu.add(0, 9, 9, "Profile")
         menu.add(0, 10, 10, "Settings / Log out")
+        menu.add(0, 11, 11, "Reminders")
         return true
     }
 
@@ -127,6 +128,7 @@ class MainActivity : AppCompatActivity() {
             8 -> showFontSettings()
             9 -> showProfile()
             10 -> showSettings()
+            11 -> showReminders()
             else -> return super.onOptionsItemSelected(item)
         }
         return true
@@ -426,6 +428,17 @@ class MainActivity : AppCompatActivity() {
         pendingExport=features.exportText(note)
         exportLauncher.launch(note.title.replace(Regex("[^A-Za-z0-9_-]"),"_")+".txt")
         lifecycleScope.launch { features.log(note.userId,note.id,"Exported TXT") }
+    }
+
+    private fun showReminders() {
+        lifecycleScope.launch {
+            val reminders=dao.upcomingReminders()
+            if(reminders.isEmpty()) { toast("No upcoming reminders.");return@launch }
+            val labels=reminders.map { "${it.title} — ${DateFormat.getDateTimeInstance().format(Date(it.reminderAt ?: 0L))}" }
+            AlertDialog.Builder(this@MainActivity).setTitle("Upcoming reminders")
+                .setItems(labels.toTypedArray()) { _, index -> openNote(reminders[index]) }
+                .setNegativeButton("Close",null).show()
+        }
     }
 
     private fun showDailyThought() {
