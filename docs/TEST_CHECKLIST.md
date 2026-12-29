@@ -27,7 +27,7 @@ Record device/emulator model, Android version, build commit, date, and tester be
 | Note history | Prior version can be restored | NOT RUN |
 | Activity log | Important note actions appear in recent log | NOT RUN |
 | Rotation/background/foreground | No crash or lost persisted content | NOT RUN |
-| Gradle unit tests | All tests pass in CI | PENDING CI |
+| Gradle unit tests | All tests pass in CI (source commit `ab7c10a`) | PASS — GitHub Actions |
 | Crash check | No crash during complete walkthrough | NOT RUN |
 
 ## Required screenshot checklist
