@@ -508,7 +508,7 @@ class MainActivity : AppCompatActivity() {
             val target=current?.targetWords ?: 0
             val progress=if(target==0) "No goal set yet." else "Today's progress: $written / $target words (${(written*100/target).coerceAtMost(100)}%)."
             AlertDialog.Builder(this@MainActivity).setTitle("Daily writing goal")
-                .setMessage("$progress\\nSet how many words you want to write each day.")
+                .setMessage("$progress\nSet how many words you want to write each day.")
                 .setView(input).setPositiveButton("Save goal") { _, _ ->
                     val value=input.text.toString().toIntOrNull()
                     if(value==null || value<=0) toast("Enter a positive word target.")
