@@ -277,6 +277,7 @@ class MainActivity : AppCompatActivity() {
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 saveJob?.cancel()
+                if (title.text.toString().isBlank()) { toast("A note needs a title."); return@setOnClickListener }
                 lifecycleScope.launch { persist(true); dialog.dismiss() }
             }
         }
@@ -482,7 +483,7 @@ class MainActivity : AppCompatActivity() {
             val favorites=notes.count { it.favorite }
             val archived=dao.observeNotes(account.id,"",false,true,false).first().size
             val message="Active notes: ${notes.size}\nWords written: $words\nFavorites: $favorites\nArchived notes: $archived\nAverage reading time: ${if(notes.isEmpty()) 0 else notes.map{FeatureRepository.readingMinutes(it.content)}.average().toInt()} min"
-            AlertDialog.Builder(this).setTitle("Note Statistics").setMessage(message).setPositiveButton("Done",null).show()
+            AlertDialog.Builder(this@MainActivity).setTitle("Note Statistics").setMessage(message).setPositiveButton("Done",null).show()
         }
     }
 
@@ -533,7 +534,7 @@ class MainActivity : AppCompatActivity() {
         val choices=arrayOf("Small (14sp)","Normal (16sp)","Large (20sp)","Extra large (24sp)")
         val sizes=floatArrayOf(14f,16f,20f,24f)
         val current=getSharedPreferences("notenest_settings",MODE_PRIVATE).getFloat("font_size",16f)
-        val selected=sizes.indexOf(current).coerceAtLeast(1)
+        val selected=sizes.indices.minByOrNull { kotlin.math.abs(sizes[it] - current) } ?: 1
         AlertDialog.Builder(this).setTitle("Font customization").setSingleChoiceItems(choices,selected) { dialog,index ->
             getSharedPreferences("notenest_settings",MODE_PRIVATE).edit().putFloat("font_size",sizes[index]).apply()
             adapter.setFontSize(sizes[index]); dialog.dismiss();toast("Font size updated.")
