@@ -289,13 +289,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openNote(note: NoteEntity) {
-        if (note.deleted) {
-            AlertDialog.Builder(this).setTitle(note.title).setMessage(note.content)
-                .setPositiveButton("Restore") { _, _ -> lifecycleScope.launch { dao.restore(note.id, note.userId); features.log(note.userId, note.id, "Restored note") } }
-                .setNegativeButton("Close", null).show()
-            return
+        requireUnlocked(note) {
+            if (note.deleted) {
+                AlertDialog.Builder(this).setTitle(note.title).setMessage(note.content)
+                    .setPositiveButton("Restore") { _, _ -> lifecycleScope.launch { dao.restore(note.id, note.userId); features.log(note.userId, note.id, "Restored note") } }
+                    .setNegativeButton("Close", null).show()
+            } else showEditor(note)
         }
-        requireUnlocked(note) { showEditor(note) }
     }
 
     private fun requireUnlocked(note: NoteEntity, action: () -> Unit) {
@@ -455,9 +455,11 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val note=dao.dailyThought(user?.id ?: return@launch)
             if(note==null) toast("Create a note first to get your Daily Thought.")
-            else AlertDialog.Builder(this@MainActivity).setTitle("Daily Thought · ${note.title}")
-                .setMessage(note.content).setPositiveButton("Open") { _, _ -> openNote(note) }
-                .setNegativeButton("Close",null).show()
+            else requireUnlocked(note) {
+                AlertDialog.Builder(this@MainActivity).setTitle("Daily Thought · ${note.title}")
+                    .setMessage(note.content).setPositiveButton("Open") { _, _ -> openNote(note) }
+                    .setNegativeButton("Close",null).show()
+            }
         }
     }
 
