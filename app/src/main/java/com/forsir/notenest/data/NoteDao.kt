@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.Flow
  @Query("SELECT COUNT(*) FROM notes WHERE userId=:userId AND deleted=0") fun observeCount(userId:Long):Flow<Int>
  @Query("SELECT * FROM notes WHERE userId=:userId AND deleted=0 ORDER BY RANDOM() LIMIT 1") suspend fun dailyThought(userId:Long):NoteEntity?
  @Query("DELETE FROM notes WHERE id=:id AND userId=:userId") suspend fun permanentlyDelete(id:Long,userId:Long)
- @Query("UPDATE notes SET deleted=1,archived=0,updatedAt=:now WHERE id=:id AND userId=:userId") suspend fun moveToTrash(id:Long,userId:Long,now:Long=System.currentTimeMillis())
+ @Query("UPDATE notes SET deleted=1,archived=0,reminderAt=NULL,updatedAt=:now WHERE id=:id AND userId=:userId") suspend fun moveToTrash(id:Long,userId:Long,now:Long=System.currentTimeMillis())
  @Query("UPDATE notes SET deleted=0,updatedAt=:now WHERE id=:id AND userId=:userId") suspend fun restore(id:Long,userId:Long,now:Long=System.currentTimeMillis())
  @Query("UPDATE notes SET archived=:archived,updatedAt=:now WHERE id=:id AND userId=:userId") suspend fun setArchived(id:Long,userId:Long,archived:Boolean,now:Long=System.currentTimeMillis())
 }
