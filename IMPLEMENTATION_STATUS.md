@@ -1,29 +1,30 @@
-# Implementation status
+# NoteNest implementation status
 
-## Committed to main
-- [x] Kotlin Android project, Material 3 theme and XML dashboard/note-card layouts
-- [x] Room database with User and Note entities, user foreign key and indexed queries
-- [x] Local account registration/login repository using salted PBKDF2-HMAC-SHA256 password hashes
-- [x] Persistent sign-in session
-- [x] User-scoped note create, read, edit and search
-- [x] Favorites, pin-to-top, archive, recently deleted, restore and permanent delete
-- [x] Android share-sheet support
-- [x] Category color suggestions, word count, character count and reading-time utility
-- [x] Notes ViewModel and RecyclerView adapter
-- [x] GitHub Actions workflow for debug APK and unit tests
-- [x] Initial university report and QA checklist
+## Implemented and committed
+- [x] Kotlin Android project, Material 3 theme, XML dashboard and note cards
+- [x] Room database, v1→v2 migration, local user accounts and user-scoped notes
+- [x] Local registration/login with salted PBKDF2 password hashes and session persistence
+- [x] Note create/read/update/delete, search by title/content/tags/category
+- [x] Smart category colors and manual note color selection
+- [x] Daily Thought, note mood, reading-time estimate and live word/character counter
+- [x] Debounced auto-save
+- [x] Per-note PIN lock and unlock verification
+- [x] Archive, restore and Recently Deleted flows
+- [x] Room-backed templates, favorites and pin-to-top
+- [x] AlarmManager reminders, notification receiver, reminder list and reboot rescheduling
+- [x] Statistics and daily writing goals with progress
+- [x] Focus Mode, font preference, duplicate, TXT export and native share
+- [x] Checklist items, note version history/restore and per-user activity log
+- [x] GitHub Actions debug APK build and unit-test workflow
+- [x] Feature matrix, university report draft and expanded QA/screenshot checklist
 
-## Not yet implemented
-- [ ] Full set of 18 separate screens, navigation, splash and profile/settings
-- [ ] Note reminders/notifications and scheduling
-- [ ] PIN note locking/unlocking
-- [ ] Auto-save, note history/version restore, checklist items, tags as relational entities
-- [ ] Templates, focus mode, writing goals, activity log and complete statistics dashboard
-- [ ] Grid/list toggle, note color picker, moods and all requested dashboard widgets
-- [ ] Full lifecycle/configuration-change coverage and automated Room/auth integration tests
-- [ ] Actual device screenshots and manual QA
+## Remaining before final submission
+- [ ] Confirm the latest GitHub Actions build succeeds and retrieve the APK artifact
+- [ ] Confirm all unit tests pass
+- [ ] Execute manual QA on an Android emulator/device, especially alarms, reboot, notification permission, PIN, export and auto-save
+- [ ] Capture the 17 required screenshots from the real running app
+- [ ] Complete any separate-screen/navigation requirements from the original assignment that are not yet represented by the integrated dashboard/dialog flows
+- [ ] Replace student identity placeholders in the university report
 
-## Verification
-- A GitHub Actions Android CI run was created for an earlier push and was still queued at the last check. No successful build or APK artifact has been verified yet.
-- Unit tests are committed but have not yet been confirmed as executed.
-- Do not treat any unchecked feature or unverified test as complete.
+## Verification truth
+Source implementation is committed, but features are not marked device-verified until their tests have actually been run. A CI build proves compilation and automated tests only; it does not prove alarm delivery, UI usability, or all manual workflows.
