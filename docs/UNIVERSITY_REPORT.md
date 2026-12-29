@@ -1,43 +1,44 @@
 # NoteNest — Smart Personal Notes Manager
 
 ## Page 1 — Introduction and objectives
-NoteNest is an Android note-taking application intended to keep personal notes organized on one device. Its main goal is to provide a simple place to create, find, update, and organize notes without requiring an internet connection. The application is built with Kotlin and Android XML layouts. Room provides a structured local database on top of SQLite.
 
 **Student details:** Name: [YOUR NAME] · Roll number: [YOUR ROLL NUMBER] · Semester: [YOUR SEMESTER] · Course: [YOUR COURSE]
 
-**Problem statement:** Notes can become scattered across paper, chat messages, and unrelated apps. A focused notes application can make information easier to store and retrieve.
+NoteNest is an Android application for creating and organizing personal notes. It keeps the user's notes on the device and does not need an internet connection for normal note-taking. The application is written in Kotlin. Its screens use Android XML layouts and Material Design components. Room provides a structured local database using SQLite.
 
-**Objectives:** provide local accounts, save notes persistently, search note text and tags, and organize notes with favorites, pinning, archive, and recently deleted states.
+**Problem statement:** Notes can become scattered across paper, chat messages, and different applications. It can then be difficult to find, update, or organize important information. NoteNest provides one place to keep notes and retrieve them using search and categories.
+
+**Objectives:**
+- Create a simple and professional note-taking application.
+- Provide local registration and login.
+- Save notes reliably on the device.
+- Allow users to create, read, update, search, archive, and delete notes.
+- Provide writing and organization tools such as reminders, templates, favorites, and checklists.
+- Keep core functionality available offline.
 
 ## Page 2 — Android Activity lifecycle
-Android manages an Activity through lifecycle callbacks. `onCreate()` initializes the Activity, inflates the XML view binding, and connects the list and controls. `onStart()` makes the Activity visible. `onResume()` places it in the foreground and ready for interaction. `onPause()` is called when focus is leaving the Activity. `onStop()` is called when it is no longer visible. `onRestart()` runs before a stopped Activity starts again. `onDestroy()` is the final callback before the Activity is destroyed.
 
-NoteNest initializes its interface and database access in `onCreate()`. Database reads and writes use lifecycle-aware coroutines rather than blocking the main thread. The notes collection job is cancelled in `onDestroy()`. Persistent note data is stored in Room, so it is not dependent on the Activity remaining alive. Android may recreate an Activity after configuration changes; longer-term UI state should be held in a ViewModel.
+Android manages an Activity through lifecycle callbacks. `onCreate()` initializes the Activity, inflates its XML view binding, and connects the screen controls. `onStart()` makes the Activity visible. `onResume()` places it in the foreground and ready for interaction. `onPause()` is called when focus is leaving the Activity. `onStop()` is called when it is no longer visible. `onRestart()` runs before a stopped Activity starts again. `onDestroy()` is the final callback before an Activity instance is destroyed.
 
-## Page 3 — Database and architecture
-Room is an Android persistence library that generates SQLite access code from annotated entities and DAO interfaces. NoteNest currently defines a User entity and a Note entity. Each note has a `userId` foreign key referencing its owner, with cascade deletion and an index for user queries. Email is indexed uniquely to prevent duplicate local accounts.
+NoteNest initializes its interface and database access in `onCreate()`. Database reads and writes use Kotlin coroutines so database work does not block the main UI thread. The notes collection job is cancelled when the Activity is destroyed. Note data is stored in Room, so it remains available after the Activity closes. The editor also uses a short debounce period to save changes automatically while the user types.
 
-The DAO contains parameterized SQL queries for login lookup, note insertion and update, search, filtering, restoration, and permanent deletion. The repository handles local account validation and PBKDF2 password hashing with a random salt. The UI is XML-based and uses View Binding. The ViewModel exposes note flows and lifecycle-scoped save operations. The repository/DAO/database form the data layer, while the Activity and RecyclerView adapter form the presentation layer.
+Android can recreate an Activity after events such as screen rotation. The project includes a Notes ViewModel for lifecycle-aware note operations. A full device QA pass is still required to confirm all configuration-change and background/foreground behavior.
 
-## Page 4 — Important code, features, testing and conclusion
+## Page 3 — Database design and architecture
 
-Important implementation files include `MainActivity.kt` for dashboard and feature navigation, `NoteEntities.kt` and `AdvancedEntities.kt` for Room tables, `NoteDao.kt` and `FeatureDao.kt` for database queries, `NoteRepository.kt` for local authentication, and `FeatureRepository.kt` for additional note operations. `ReminderScheduler.kt` and `ReminderReceiver.kt` handle local reminders.
+Room is an Android persistence library that generates SQLite access code from annotated entities and DAO interfaces. The database includes User and Note entities. Each note has a `userId` foreign key referencing its owner. Email addresses are uniquely indexed to prevent duplicate local accounts. Notes are indexed by owner, category, and update time.
 
-The application implements the 25 requested additional features: smart note colors, Daily Thought, note mood, reading time, word counter, auto-save, PIN lock, archive, recently deleted, templates, favorites, color categories, custom reminders, statistics, writing goals, Focus Mode, duplicate note, TXT export, share, pin-to-top, checklist notes, note history, smart search, font customization, and app activity log. See [FEATURE_MATRIX.md](FEATURE_MATRIX.md) for the implementation map.
+Additional Room entities store note versions, checklist items, activity log entries, daily writing goals, and note templates. DAO interfaces contain parameterized SQL queries for account lookup, note insertion and update, search, filtering, archive and trash operations, checklist state, history, and statistics. The database uses a versioned migration to add the additional feature tables without deleting existing notes.
 
-Automated unit tests cover word counting, reading-time rounding, and smart category colors. GitHub Actions builds the debug APK and runs the unit tests. Build results and manual QA must be copied into the report only after they are verified. Notification delivery can depend on Android notification permission, device battery restrictions and manufacturer-specific background limits.
+The local authentication repository validates registration and login information. Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes rather than plain text. The UI uses XML layouts and View Binding. The Activity and RecyclerView adapter display the data, while the repositories and DAOs handle persistence. A Notes ViewModel provides a separate lifecycle-aware data layer.
 
-**Conclusion:** NoteNest provides an offline-first place to create and organize personal notes, with additional writing, organization, reminder, and history tools. The final demonstration should be performed on an Android device or emulator and should use real screenshots rather than mockups.
+## Page 4 — Features, testing and conclusion
 
-**References**
-- Android Activity lifecycle: https://developer.android.com/guide/components/activities/activity-lifecycle
-- Room persistence library: https://developer.android.com/training/data-storage/room
-- Android architecture guidance: https://developer.android.com/topic/architecture
-- Kotlin coroutines on Android: https://developer.android.com/kotlin/coroutines
- — Features, testing and references
-The current implementation includes local registration and login, persistent user-scoped notes, note creation and editing, title/content/tag/category search, favorites, pinning, archive, recently deleted, restore, permanent delete, and Android share-sheet integration. A text utility provides word count, character count, estimated reading time, and category-based color suggestions.
+The application includes the 25 additional features requested in the assignment: smart note colors, Daily Thought, note mood, reading time, word counter, auto-save, PIN lock, archive, recently deleted, note templates, favorites, color categories, custom reminders, statistics, writing goals, Focus Mode, duplicate note, TXT export, native sharing, pin-to-top, checklist notes, note history, smart search, font customization, and an app activity log. The implementation map is available in [FEATURE_MATRIX.md](FEATURE_MATRIX.md).
 
-The GitHub Actions workflow runs a debug APK build and unit tests on pushes and pull requests. The test suite currently includes utility tests. Manual Android testing is still required for account flows, note operations, rotation, notifications, and device compatibility. Do not report these manual checks as passed until they have actually been run on a device or emulator.
+Automated unit tests cover word counting, reading-time rounding, and smart category colors. GitHub Actions is configured to build a debug APK and run unit tests. The final test results must be copied into this report after the latest CI run completes. Manual Android testing is still needed for account flows, note operations, alarms, notification permission, reboot rescheduling, PIN protection, file export, rotation, and application crash checks.
+
+**Conclusion:** NoteNest provides an offline-first place to create and organize personal notes. Its additional features support writing, reminders, organization, and recovery of earlier note versions. The final demonstration should be performed on an Android device or emulator. Screenshots should be captured from the actual running application rather than from static mockups.
 
 **References**
 - Android Activity lifecycle: https://developer.android.com/guide/components/activities/activity-lifecycle
