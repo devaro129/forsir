@@ -7,6 +7,14 @@ import java.util.Locale
 import kotlinx.coroutines.flow.Flow
 
 class FeatureRepository(private val context: Context, private val dao: NoteDao, private val featureDao: FeatureDao) {
+    suspend fun seedTemplates() {
+        featureDao.insertTemplates(listOf(
+            NoteTemplateEntity("daily-journal","Daily Journal","Personal","Today\\'s highlights:\\n\\nWhat went well?\\n\\nWhat can improve?\\n\\nOne thing I am grateful for:"),
+            NoteTemplateEntity("meeting","Meeting Notes","Work","Date:\\nAttendees:\\n\\nAgenda:\\n\\nDecisions:\\n\\nAction items:"),
+            NoteTemplateEntity("lecture","Lecture Notes","Study","Subject:\\nTopic:\\nDate:\\n\\nKey concepts:\\n\\nExamples:\\n\\nQuestions to review:"),
+            NoteTemplateEntity("task-plan","Task Plan","Tasks","Goal:\\n\\nTasks:\\n- [ ] First task\\n- [ ] Second task\\n\\nDeadline:")
+        ))
+    }
     fun templates(): Flow<List<NoteTemplateEntity>> = featureDao.templates()
     fun checklist(noteId: Long): Flow<List<ChecklistItemEntity>> = featureDao.checklist(noteId)
     fun versions(noteId: Long): Flow<List<NoteVersionEntity>> = featureDao.versions(noteId)
